@@ -19,6 +19,7 @@ int main(int argc, char *argv[]) {
     char *args[64];
     int i = 0;
     bool comando = false;
+    const char *builtins[] = {"exit", "echo", "type", "pwd", NULL};
 
     args[i] = strtok(input, " ");
     i++;
@@ -30,12 +31,12 @@ int main(int argc, char *argv[]) {
 
     args[i] = NULL;
     
-    if(strcmp(args[0], "exit") == 0)
+    if(strcmp(args[0], builtins[0]) == 0) // implementation of exit
     {
       return 0;
     }
 
-    if(strcmp(args[0], "echo") == 0)
+    if(strcmp(args[0], builtins[1]) == 0) // implementation of echo
     {
       for(int j = 1; j < i; j++)
       {
@@ -45,7 +46,24 @@ int main(int argc, char *argv[]) {
       printf("\n");
       comando = true;
     }
-    
+    if(strcmp(args[0], builtins[2]) == 0) // implementation of type
+    {
+      bool built = false;
+      for(int i = 0;builtins[i] !=  NULL; i++)
+      {
+        if(strcmp(builtins[i], args[1]) == 0)
+        {
+          printf("%s é um comando interno do shell");
+          built = true;
+        }
+      }
+      if(!built)
+      {
+        printf("%s: not found", args[1]);
+      }
+      printf("\n");
+      comando = true;
+    }
     if(!comando)
     {
       printf("%s: command not found\n", args[0]);
