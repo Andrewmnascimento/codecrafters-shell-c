@@ -1,11 +1,13 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
 #include <string.h>
 #include <stdbool.h>
 
 int main(int argc, char *argv[]) {
   // Flush after every printf
   setbuf(stdout, NULL);
+  char *path_env = getenv("PATH");
 
   // TODO: Uncomment the code below to pass the first stage
   while(true)
@@ -49,19 +51,37 @@ int main(int argc, char *argv[]) {
     if(strcmp(args[0], builtins[2]) == 0) // implementation of type
     {
       bool built = false;
+      bool path_command = false;
       for(int i = 0;builtins[i] !=  NULL; i++)
       {
         if(strcmp(builtins[i], args[1]) == 0)
         {
-          printf("%s is a shell builtin");
+          printf("%s is a shell builtin", args[1]);
           built = true;
         }
       }
       if(!built)
       {
-        printf("%s: not found", args[1]);
+        char *path_copy_type = strdup(path_env);
+        char *dir = strtok(path_copy_type, ":");
+        while(dir != NULL)
+        {
+          char full_path[1024];
+          snprintf(full_path, sizeof(full_path), "%s/%s", dir, args[1]);
+
+          if (access(full_path, F_OK) == 0)
+          {
+            printf("%s is %s\n", args[1], full_path);
+            path_command = true;
+            break;
+          }
+          dir = strtok(NULL, ":");
+        }
       }
-      printf("\n");
+      if(!built && !path_command)
+      {
+        printf("%s: not found\n", args[1]);
+      }
       comando = true;
     }
     if(!comando)
