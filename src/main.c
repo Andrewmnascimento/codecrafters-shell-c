@@ -3,6 +3,7 @@
 #include <unistd.h>
 #include <string.h>
 #include <stdbool.h>
+#include <sys/wait.h>
 
 int main(int argc, char *argv[]) {
   // Flush after every printf
@@ -47,6 +48,7 @@ int main(int argc, char *argv[]) {
       }
       printf("\n");
       comando = true;
+      continue;;
     }
     if(strcmp(args[0], builtins[2]) == 0) // implementation of type
     {
@@ -83,6 +85,40 @@ int main(int argc, char *argv[]) {
         printf("%s: not found\n", args[1]);
       }
       comando = true;
+      continue;
+    }
+    char *path_copy = strdup(path_env);
+    char *dir_run = strtok(path_copy, ":");
+    while(dir_run != NULL)
+    {
+      char full_path[1024];
+      snprintf(full_path, sizeof(full_path), "%s/%s", dir_run, args[0]);
+
+      if(access(full_path, X_OK) == 0)
+      {
+        pid_t pid = fork();
+
+        if(pid < 0){
+          perror("fork failed");
+        } 
+        else if (pid == 0) 
+        {
+          // PROCESSO FILHO
+          if(execvp(args[0], args) == -1)
+          {
+            perror("execvp failed");
+            exit(1);
+          }
+        } 
+        else 
+        {
+          // PROCESSO PAI espera para não criar processos zumbis
+          wait(NULL);
+        }
+        comando = true;
+
+      }
+      dir_run = strtok(NULL, ":");
     }
     if(!comando)
     {
