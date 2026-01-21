@@ -53,7 +53,7 @@ int main(int argc, char *argv[]) {
       {
         if(strcmp(builtins[i], args[1]) == 0)
         {
-          printf("%s é um comando interno do shell");
+          printf("%s is a shell builtin");
           built = true;
         }
       }
