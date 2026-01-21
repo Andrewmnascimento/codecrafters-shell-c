@@ -56,7 +56,7 @@ int main(int argc, char *argv[]) {
       {
         if(strcmp(builtins[i], args[1]) == 0)
         {
-          printf("%s is a shell builtin", args[1]);
+          printf("%s is a shell builtin\n", args[1]);
           built = true;
         }
       }
@@ -69,7 +69,7 @@ int main(int argc, char *argv[]) {
           char full_path[1024];
           snprintf(full_path, sizeof(full_path), "%s/%s", dir, args[1]);
 
-          if (access(full_path, F_OK) == 0)
+          if (access(full_path, X_OK) == 0)
           {
             printf("%s is %s\n", args[1], full_path);
             path_command = true;
