@@ -13,16 +13,43 @@ int main(int argc, char *argv[]) {
     printf("$ ");
     fflush(stdout);
 
-    char command[1024];
-    fgets(command, sizeof(command), stdin);
-    command[strcspn(command, "\n")] = '\0';
+    char input[1024];
+    fgets(input, sizeof(input), stdin);
+    input[strcspn(input, "\n")] = '\0';
+    char *args[64];
+    int i = 0;
+    bool comando = false;
 
-    if(strcmp(command, "exit") == 0)
+    args[i] = strtok(input, " ");
+    i++;
+
+    while((args[i] = strtok(NULL, " ")) != NULL)
+    {
+      i++;
+    }
+
+    args[i] = NULL;
+    
+    if(strcmp(args[0], "exit") == 0)
     {
       return 0;
     }
+
+    if(strcmp(args[0], "echo") == 0)
+    {
+      for(int j = 1; j < i; j++)
+      {
+        printf("%s", args[j]);
+        if(j < i - 1) printf(" ");
+      }
+      printf("\n");
+      comando = true;
+    }
     
-    printf("%s: command not found\n", command);
+    if(!comando)
+    {
+      printf("%s: command not found\n", args[0]);
+    }
   }
 
   return 0;
