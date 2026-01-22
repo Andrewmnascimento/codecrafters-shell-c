@@ -99,7 +99,7 @@ int main(int argc, char *argv[]) {
         printf("%s: not found\n", args[1]);
       }
       comando = true;
-      break;
+      continue;
     }
    
     if(strcmp(args[0], builtins[3]) == 0)
