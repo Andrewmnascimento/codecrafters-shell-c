@@ -9,6 +9,12 @@ int main(int argc, char *argv[]) {
   // Flush after every printf
   setbuf(stdout, NULL);
   char *path_env = getenv("PATH");
+  char directory[1024];
+  if (getcwd(directory, sizeof(directory)) == NULL)
+  {
+    printf("Não foi possivel achar o diretorio atual, tente abrir novamente");
+    return 0;
+  }
 
   // TODO: Uncomment the code below to pass the first stage
   while(true)
@@ -17,15 +23,22 @@ int main(int argc, char *argv[]) {
     fflush(stdout);
 
     char input[1024];
-    fgets(input, sizeof(input), stdin);
+    if(fgets(input, sizeof(input), stdin) == NULL)
+    {
+      printf("\n");
+      break;
+    }
+    usleep(1000);
     input[strcspn(input, "\n")] = '\0';
     char *args[64];
     int i = 0;
     bool comando = false;
-    const char *builtins[] = {"exit", "echo", "type", "pwd", NULL};
+    const char *builtins[] = {"exit", "echo", "type", "pwd", "cd" ,NULL};
 
     args[i] = strtok(input, " ");
     i++;
+
+    if(args[0] == NULL) continue;
 
     while((args[i] = strtok(NULL, " ")) != NULL)
     {
@@ -79,48 +92,79 @@ int main(int argc, char *argv[]) {
           }
           dir = strtok(NULL, ":");
         }
+        free(path_copy_type);
       }
       if(!built && !path_command)
       {
         printf("%s: not found\n", args[1]);
       }
       comando = true;
-      continue;
+      break;
     }
-    char *path_copy = strdup(path_env);
-    char *dir_run = strtok(path_copy, ":");
-    while(dir_run != NULL)
+   
+    if(strcmp(args[0], builtins[3]) == 0)
     {
-      char full_path[1024];
-      snprintf(full_path, sizeof(full_path), "%s/%s", dir_run, args[0]);
-
-      if(access(full_path, X_OK) == 0)
-      {
-        pid_t pid = fork();
-
-        if(pid < 0){
-          perror("fork failed");
-        } 
-        else if (pid == 0) 
-        {
-          // PROCESSO FILHO
-          if(execvp(args[0], args) == -1)
-          {
-            perror("execvp failed");
-            exit(1);
-          }
-        } 
-        else 
-        {
-          // PROCESSO PAI espera para não criar processos zumbis
-          wait(NULL);
-        }
-        comando = true;
-
-      }
-      dir_run = strtok(NULL, ":");
+      puts(directory);
+      comando = true;
     }
-    if(!comando)
+    if(strcmp(args[0], builtins[4]) == 0) // implementing cd
+    {
+      if(args[1] == NULL)
+      {
+        do
+        {
+          chdir(getenv("HOME"));
+        } while (getcwd(directory, sizeof(directory)) == NULL);
+        
+      }
+      else{
+        if(chdir(args[1]) != 0)
+        {
+          perror("cd failed");
+        }
+      }
+      comando = true;
+    }
+
+    if(!comando) // runs external processes
+    {
+      char *path_copy = strdup(path_env);
+      char *dir_run = strtok(path_copy, ":");
+      while(dir_run != NULL)
+      {
+        char full_path[1024];
+        snprintf(full_path, sizeof(full_path), "%s/%s", dir_run, args[0]);
+
+        if(access(full_path, X_OK) == 0)
+        {
+          fflush(stdout);
+          pid_t pid = fork();
+
+          if(pid < 0){
+            perror("fork failed");
+          } 
+          else if (pid == 0) 
+          {
+            // PROCESSO FILHO
+            if(execvp(args[0], args) == -1)
+            {
+              perror("execvp failed");
+              exit(1);
+            }
+          } 
+          else 
+          {
+            // PROCESSO PAI espera para não criar processos zumbis
+            wait(NULL);
+          }
+          comando = true;
+          break;
+        }
+        dir_run = strtok(NULL, ":");
+      }
+      free(path_copy);
+    }
+    if(!comando) // error message if command is not found
     {
       printf("%s: command not found\n", args[0]);
     }
