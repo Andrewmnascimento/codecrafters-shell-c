@@ -120,7 +120,18 @@ int main(int argc, char *argv[]) {
       else{
         if(chdir(args[1]) != 0)
         {
-          perror("cd failed");
+          fprintf(stderr, "cd: %s: No such file or directory\n", args[1]);
+        }
+        else
+        {
+          if(chdir(args[1]) == 0)
+          {
+            getcwd(directory, sizeof(directory));
+          }
+          else
+          {
+            fprintf(stderr, "cd: %s: No such file or directory\n", args[1]);
+          }
         }
       }
       comando = true;
