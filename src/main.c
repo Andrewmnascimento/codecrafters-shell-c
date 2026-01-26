@@ -5,6 +5,13 @@
 #include <stdbool.h>
 #include <sys/wait.h>
 
+#define TOK_BUFSIZE 64
+#define TOK_DELIM " \t\r\n\a"
+
+const char *builtins[] = {"exit", "echo", "type", "pwd", "cd" ,NULL};
+
+char** parser(char* line, int* positions);
+
 int main(int argc, char *argv[]) {
   // Flush after every printf
   setbuf(stdout, NULL);
@@ -16,7 +23,6 @@ int main(int argc, char *argv[]) {
     return 0;
   }
 
-  // TODO: Uncomment the code below to pass the first stage
   while(true)
   {
     printf("$ ");
@@ -30,23 +36,13 @@ int main(int argc, char *argv[]) {
     }
     usleep(1000);
     input[strcspn(input, "\n")] = '\0';
-    char *args[64];
-    int i = 0;
+    int* position_pointer = malloc(sizeof(int));
+    char **args = parser(input, position_pointer);
     bool comando = false;
-    const char *builtins[] = {"exit", "echo", "type", "pwd", "cd" ,NULL};
+    int position = *position_pointer;
+    free(position_pointer);
 
-    args[i] = strtok(input, " ");
-    i++;
 
-    if(args[0] == NULL) continue;
-
-    while((args[i] = strtok(NULL, " ")) != NULL)
-    {
-      i++;
-    }
-
-    args[i] = NULL;
-    
     if(strcmp(args[0], builtins[0]) == 0) // implementation of exit
     {
       return 0;
@@ -54,10 +50,10 @@ int main(int argc, char *argv[]) {
 
     if(strcmp(args[0], builtins[1]) == 0) // implementation of echo
     {
-      for(int j = 1; j < i; j++)
+      for(int j = 1; j < position; j++)
       {
         printf("%s", args[j]);
-        if(j < i - 1) printf(" ");
+        if(j < position - 1) printf(" ");
       }
       printf("\n");
       comando = true;
@@ -182,4 +178,65 @@ int main(int argc, char *argv[]) {
   }
 
   return 0;
+}
+
+char** parser(char* line, int* positions)
+{
+  int bufsize = TOK_BUFSIZE; //  size of the tokens
+  int position = 0; 
+  char**tokens = malloc(bufsize * sizeof(char*)); // creating the token array
+  char* ptr = line; // creating a new variable to the command 
+
+  if(!tokens) // alocation error of token array
+  {
+    fprintf(stderr, "Erro de Alocação\n");
+    exit(EXIT_FAILURE);
+  }
+
+  while(*ptr) // while ptr is not NULL
+  {
+    while(*ptr && strchr(TOK_DELIM, *ptr)) ptr++; // skipping the blank spaces in the start of the command 
+    if(*ptr == '\0') break; // if the command is finished '\0' this break the program
+
+    if(*ptr == '"' || *ptr == '\'')
+    {
+      char quote = *ptr++; // save the quote tyoe
+      tokens[position++] = ptr; // start the token
+
+      while (*ptr && *ptr != quote) ptr++; // search for the next quote
+
+      if(*ptr == quote)
+      {
+        *ptr = '\0'; // close the token
+        ptr++; // skip to the next char
+      }
+    }
+    else
+    {
+      // common token
+      tokens[position++] = ptr; // start a new token
+      while(*ptr && !strchr(TOK_DELIM, *ptr)) ptr++; // goes to the next char while is different of TOK_DELIM
+
+      if(*ptr)
+      {
+        *ptr = '\0'; // closes the token
+        ptr++;
+      }
+    }
+
+    if(position >= bufsize)
+    {
+      bufsize += TOK_BUFSIZE; // add more space for bufsize
+      tokens = realloc(tokens, bufsize * sizeof(char *)); // realloc the tokens array
+      if(!tokens) // treat error of reallocing
+      {
+        fprintf(stderr, "Erro de Realocação\n");
+        exit(EXIT_FAILURE);
+      }
+    }
+  }
+
+  tokens[position] = NULL;
+  *positions = position;
+  return tokens;
 }
