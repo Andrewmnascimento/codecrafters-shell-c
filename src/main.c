@@ -17,11 +17,6 @@ int main(int argc, char *argv[]) {
   setbuf(stdout, NULL);
   char *path_env = getenv("PATH");
   char directory[1024];
-  if (getcwd(directory, sizeof(directory)) == NULL)
-  {
-    printf("Não foi possivel achar o diretorio atual, tente abrir novamente");
-    return 0;
-  }
 
   while(true)
   {
@@ -100,34 +95,88 @@ int main(int argc, char *argv[]) {
    
     if(strcmp(args[0], builtins[3]) == 0)
     {
+      getcwd(directory, sizeof(directory));
       puts(directory);
       comando = true;
     }
     if(strcmp(args[0], builtins[4]) == 0) // implementing cd
     {
-      if(args[1] == NULL)
+      if(args[1] == NULL || strcmp(args[1], "~") == 0)
       {
-        do
-        {
-          chdir(getenv("HOME"));
-        } while (getcwd(directory, sizeof(directory)) == NULL);
-        
+        chdir(getenv("HOME"));
       }
       else{
-        if(chdir(args[1]) != 0)
+        if(args[1][0] == '~')
         {
-          fprintf(stderr, "cd: %s: No such file or directory\n", args[1]);
+          int tamanho = strlen(args[1]) + strlen(getenv("HOME"));
+          char* new_path = malloc(tamanho);
+          args[1][0] = ' ';
+          for(int i = 1, n = strlen(args[1]); i <= n; i++)
+          {
+            args[1][i - 1] = args[1][i];
+          }
+          snprintf(new_path, tamanho, "%s%s", getenv("HOME"), args[1]);
+          args[1] = new_path;
+        }
+        else if(strncmp(args[1], "..", 2) == 0)
+        {
+          getcwd(directory, sizeof(directory));
+          char temp_path[1024];
+          strcpy(temp_path, directory);
+          
+          int i = 0;
+          while(i < strlen(args[1]))
+          {
+            if(args[1][i] == '.' && args[1][i+1] == '.' && (args[1][i+2] == '/' || args[1][i+2] == '\0'))
+            {
+              char* last_slash = strrchr(temp_path, '/');
+              if(last_slash != NULL && last_slash != temp_path)
+              {
+                *last_slash = '\0';
+              }
+              else if(last_slash == temp_path)
+              {
+                temp_path[1] = '\0';
+              }
+              i += 2;
+              if(args[1][i] == '/') i++;
+            }
+            else
+            {
+              break;
+            }
+          }
+          
+          if(i < strlen(args[1]) && args[1][i] != '\0')
+          {
+            strcat(temp_path, "/");
+            strcat(temp_path, &args[1][i]);
+          }
+          
+          strcpy(directory, temp_path);
+          args[1] = directory;
+        }
+        else if (args[1][0] == '.')
+        {
+          getcwd(directory, sizeof(directory));
+          int tamanho = strlen(args[1]) + strlen(directory);
+          char* new_path = malloc(tamanho);
+          args[1][0] = ' ';
+          for(int i = 1, n = strlen(args[1]); i <= n; i++)
+          {
+            args[1][i - 1] = args[1][i];
+          }
+          snprintf(new_path, tamanho, "%s%s", getenv("HOME"), args[1]);
+          args[1] = new_path;
         }
         else
         {
-          if(chdir(args[1]) == 0)
-          {
-            getcwd(directory, sizeof(directory));
-          }
-          else
-          {
-            fprintf(stderr, "cd: %s: No such file or directory\n", args[1]);
-          }
+          
+        }
+        
+        if(chdir(args[1]) != 0)
+        {
+          fprintf(stderr, "cd: %s: No such file or directory\n", args[1]);
         }
       }
       comando = true;
