@@ -166,12 +166,8 @@ int main(int argc, char *argv[]) {
           {
             args[1][i - 1] = args[1][i];
           }
-          snprintf(new_path, tamanho, "%s%s", getenv("HOME"), args[1]);
+          snprintf(new_path, tamanho, "%s%s", directory, args[1]);
           args[1] = new_path;
-        }
-        else
-        {
-          
         }
         
         if(chdir(args[1]) != 0)
